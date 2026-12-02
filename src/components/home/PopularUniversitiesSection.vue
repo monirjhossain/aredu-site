@@ -226,12 +226,12 @@ onUnmounted(() => {
           >
             <div class="relative flex h-20 w-20 flex-shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-[#11233c] to-[#28557c]">
               <img
-                v-if="uni.image"
-                :src="uni.image"
-                :alt="uni.name"
+                v-if="uni.logo"
+                :src="uni.logo"
+                :alt="`${uni.name} logo`"
                 loading="lazy"
                 decoding="async"
-                class="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                class="absolute inset-0 h-full w-full bg-white object-contain p-2 transition duration-300 group-hover:scale-105"
               />
               <template v-else>
                 <div class="absolute inset-0 texture-grid opacity-25" />

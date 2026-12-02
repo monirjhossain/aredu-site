@@ -104,7 +104,7 @@ watch(
             >
               <span class="flex min-w-0 items-center gap-3">
                 <span class="relative flex h-9 w-9 flex-shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white/15 text-[10px] font-bold">
-                  <img v-if="u.image" :src="u.image" :alt="u.name" loading="lazy" decoding="async" class="absolute inset-0 h-full w-full object-cover" />
+                  <img v-if="u.logo" :src="u.logo" :alt="`${u.name} logo`" loading="lazy" decoding="async" class="absolute inset-0 h-full w-full bg-white object-contain p-0.5" />
                   <span v-else>{{ u.code?.slice(0, 3) }}</span>
                 </span>
                 <span class="truncate text-[13px] font-semibold">{{ u.name }}</span>
@@ -126,7 +126,8 @@ watch(
             <div class="flex items-start justify-between gap-3">
               <div class="flex min-w-0 items-center gap-3">
                 <span class="relative flex h-11 w-11 flex-shrink-0 overflow-hidden rounded-xl bg-ink/10">
-                  <img v-if="u.image" :src="u.image" :alt="u.name" loading="lazy" class="h-full w-full object-cover" />
+                  <img v-if="u.logo" :src="u.logo" :alt="`${u.name} logo`" loading="lazy" class="h-full w-full bg-white object-contain p-1" />
+                  <span v-else class="m-auto text-[10px] font-bold text-ink/60">{{ u.code?.slice(0, 3) }}</span>
                 </span>
                 <div class="min-w-0">
                   <h3 class="font-display text-[15px] font-bold leading-snug text-ink">{{ u.name }}</h3>
@@ -156,7 +157,8 @@ watch(
                   <th v-for="u in selected" :key="u.slug" class="min-w-[160px] px-4 py-3 font-semibold text-ink">
                     <div class="flex items-center gap-2">
                       <span class="relative flex h-8 w-8 flex-shrink-0 overflow-hidden rounded-lg bg-ink/10">
-                        <img v-if="u.image" :src="u.image" :alt="u.name" loading="lazy" decoding="async" class="h-full w-full object-cover" />
+                        <img v-if="u.logo" :src="u.logo" :alt="`${u.name} logo`" loading="lazy" decoding="async" class="h-full w-full bg-white object-contain p-0.5" />
+                        <span v-else class="m-auto text-[9px] font-bold text-ink/60">{{ u.code?.slice(0, 3) }}</span>
                       </span>
                       <span class="line-clamp-2">{{ u.name }}</span>
                     </div>

@@ -49,7 +49,7 @@ onMounted(async () => {
           >
             <span class="flex min-w-0 items-center gap-3">
               <span class="relative flex h-10 w-10 flex-shrink-0 items-center justify-center overflow-hidden rounded-xl bg-ink text-[10px] font-bold text-white">
-                <img v-if="u.image" :src="u.image" :alt="u.name" loading="lazy" decoding="async" class="absolute inset-0 h-full w-full object-cover" />
+                <img v-if="u.logo" :src="u.logo" :alt="`${u.name} logo`" loading="lazy" decoding="async" class="absolute inset-0 h-full w-full bg-white object-contain p-0.5" />
                 <span v-else>{{ u.code?.slice(0, 3) }}</span>
               </span>
               <span class="min-w-0">

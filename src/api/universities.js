@@ -42,6 +42,13 @@ function linkedScholarships(post) {
     .map((s) => ({ id: s.id, title: s.title || 'Scholarship', slug: s.slug || String(s.id) }))
 }
 
+/** Extra photos of the university (admin: University Images), in upload order. */
+function galleryImages(post) {
+  const rows = Array.isArray(post?.gallery_images) ? post.gallery_images : []
+  const urls = rows.map((row) => resolveMediaUrl(typeof row === 'string' ? row : row?.url)).filter(Boolean)
+  return [...new Set(urls)]
+}
+
 /** Absolute or root-relative media URL for university images. */
 export function resolveMediaUrl(url) {
   if (!url) return null
@@ -75,6 +82,10 @@ export function mapPostToUniversity(post, index = 0) {
   const viewsMeta = Number(metaValue(post, 'views'))
   const codeMeta = metaValue(post, 'code')
   const scholarships = linkedScholarships(post)
+  const logo = resolveMediaUrl(post.logo_url || post.logo)
+  const gallery = galleryImages(post)
+  // cover photo: the main image, or the first extra photo when no cover was uploaded
+  const cover = resolveMediaUrl(post.image_url || post.image) || gallery[0] || null
 
   return {
     id: post.id,
@@ -87,7 +98,9 @@ export function mapPostToUniversity(post, index = 0) {
     views: Number.isFinite(viewsMeta) && viewsMeta >= 0 ? viewsMeta : Math.max(10, 200 - (index % 100)),
     scholarship: scholarships.length > 0,
     scholarships,
-    image: resolveMediaUrl(post.image_url || post.image),
+    image: cover,
+    logo,
+    gallery,
     subjects: (post.subjects || []).map((s) => s.name).filter(Boolean),
     content: post.post_content || '',
     excerpt: String(post.post_content || '')

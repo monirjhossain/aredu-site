@@ -49,12 +49,12 @@ defineProps({
       <div class="flex items-start gap-3">
         <span class="relative flex h-11 w-11 flex-shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-sand font-display text-[11px] font-bold text-ink shadow-sm">
           <img
-            v-if="university.image"
-            :src="university.image"
-            :alt="university.name"
+            v-if="university.logo"
+            :src="university.logo"
+            :alt="`${university.name} logo`"
             loading="lazy"
             decoding="async"
-            class="absolute inset-0 h-full w-full object-cover"
+            class="absolute inset-0 h-full w-full bg-white object-contain p-1"
           />
           <span v-else>{{ university.code?.slice(0, 3) || 'UNI' }}</span>
         </span>

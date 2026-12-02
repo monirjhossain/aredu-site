@@ -25,6 +25,26 @@ const sliderUniversities = computed(() => {
 
 const activeSlide = computed(() => sliderUniversities.value[sliderIndex.value] || uni.value)
 
+// Cover photo + the extra photos uploaded in admin (University Images)
+const photoIndex = ref(0)
+const photos = computed(() => {
+  if (!uni.value) return []
+  return [...new Set([uni.value.image, ...(uni.value.gallery || [])].filter(Boolean))]
+})
+const activePhoto = computed(() => photos.value[photoIndex.value] || photos.value[0] || null)
+
+function showPhoto(index) {
+  const total = photos.value.length
+  if (total) photoIndex.value = (index + total) % total
+}
+
+watch(
+  () => uni.value?.slug,
+  () => {
+    photoIndex.value = 0
+  },
+)
+
 const similar = computed(() => {
   if (!uni.value) return []
   return allUniversities.value
@@ -201,9 +221,17 @@ onUnmounted(() => {
                 Scholarship available
               </span>
             </div>
-            <h1 class="mt-5 max-w-3xl font-display text-[1.8rem] font-extrabold leading-tight tracking-tight sm:text-4xl lg:text-[2.75rem]">
-              {{ uni.name }}
-            </h1>
+            <div class="mt-5 flex items-center gap-4">
+              <span
+                v-if="uni.logo"
+                class="flex h-16 w-16 flex-shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white p-1.5 shadow-lg ring-1 ring-white/20 sm:h-20 sm:w-20"
+              >
+                <img :src="uni.logo" :alt="`${uni.name} logo`" decoding="async" class="h-full w-full object-contain" />
+              </span>
+              <h1 class="max-w-3xl font-display text-[1.8rem] font-extrabold leading-tight tracking-tight sm:text-4xl lg:text-[2.75rem]">
+                {{ uni.name }}
+              </h1>
+            </div>
             <p class="mt-4 max-w-xl text-[15px] leading-relaxed text-white/65">
               A China study option for Bangladeshi students — admission, scholarship and visa planning with AR Education.
             </p>
@@ -224,11 +252,45 @@ onUnmounted(() => {
             @mouseenter="sliderPaused = true"
             @mouseleave="sliderPaused = false"
           >
-            <div v-if="uni.image" class="overflow-hidden rounded-[1.35rem]">
-              <img :src="uni.image" :alt="uni.name" loading="eager" decoding="async" class="h-56 w-full object-cover sm:h-72" />
+            <div v-if="activePhoto" class="relative overflow-hidden rounded-[1.35rem]">
+              <img :src="activePhoto" :alt="uni.name" loading="eager" decoding="async" class="h-56 w-full object-cover sm:h-72" />
+              <template v-if="photos.length > 1">
+                <button
+                  type="button"
+                  aria-label="Previous photo"
+                  class="absolute left-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white hover:bg-black/65"
+                  @click="showPhoto(photoIndex - 1)"
+                >
+                  <i class="ti ti-chevron-left"></i>
+                </button>
+                <button
+                  type="button"
+                  aria-label="Next photo"
+                  class="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white hover:bg-black/65"
+                  @click="showPhoto(photoIndex + 1)"
+                >
+                  <i class="ti ti-chevron-right"></i>
+                </button>
+                <span class="absolute bottom-2 right-2 rounded-full bg-black/55 px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                  {{ photoIndex + 1 }} / {{ photos.length }}
+                </span>
+              </template>
             </div>
             <div v-else class="flex h-56 items-center justify-center rounded-[1.35rem] bg-gradient-to-br from-[#143153] to-[#2c5f7f] sm:h-72">
               <span class="font-display text-4xl font-extrabold text-white/80">{{ uni.code }}</span>
+            </div>
+            <div v-if="photos.length > 1" class="mt-2 flex gap-2 overflow-x-auto px-1 pb-1">
+              <button
+                v-for="(src, i) in photos"
+                :key="src"
+                type="button"
+                :aria-label="`Show photo ${i + 1}`"
+                class="h-14 w-20 flex-shrink-0 overflow-hidden rounded-lg ring-2 transition"
+                :class="i === photoIndex ? 'ring-white' : 'opacity-70 ring-transparent hover:opacity-100'"
+                @click="photoIndex = i"
+              >
+                <img :src="src" alt="" loading="lazy" decoding="async" class="h-full w-full object-cover" />
+              </button>
             </div>
             <div class="px-3 py-3 text-[12px] text-white/70">
               {{ uni.city }} · {{ uni.province }}
