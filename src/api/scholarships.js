@@ -34,11 +34,34 @@ export async function fetchScholarshipOptions() {
   return data?.data?.options || {}
 }
 
-export async function fetchScholarships({ search = '', perPage = 50, page = 1 } = {}) {
+/**
+ * Server-side search, filters and pagination.
+ * Filter values must be exact option labels from fetchScholarshipOptions().
+ */
+export async function fetchScholarships({
+  search = '',
+  perPage = 12,
+  page = 1,
+  degree = '',
+  intake = '',
+  language = '',
+  scholarshipType = '',
+  coverage = '',
+  city = '',
+} = {}) {
   const data = await api.get('/scholarships', {
     search: search || undefined,
     per_page: perPage,
     page,
+    degree: degree || undefined,
+    intake: intake || undefined,
+    teaching_language: language || undefined,
+    scholarship_type: scholarshipType || undefined,
+    coverage: coverage || undefined,
+    city: city || undefined,
+  }, {
+    // Always fresh: a stale cached list would show old counts after admin edits
+    swr: false,
   })
   const payload = data?.data?.scholarships || {}
   const rows = payload.data || []

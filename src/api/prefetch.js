@@ -14,7 +14,8 @@ export function prefetchCatalogs() {
   const run = () => {
     Promise.allSettled([
       fetchUniversities({ perPage: 100 }),
-      fetchScholarships({ perPage: 100 }),
+      // Same params as the first page of /scholarships so the list paints from cache
+      fetchScholarships({ perPage: 12, page: 1 }),
       fetchMajors({ perPage: 200 }),
       fetchCities({ perPage: 100 }),
       fetchServices({ perPage: 20 }),
