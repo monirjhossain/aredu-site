@@ -95,7 +95,9 @@ async function onSubmit() {
     trackingId.value = result?.data?.inquiry?.tracking_id || ''
     submitted.value = true
   } catch (e) {
-    error.value = e.message || 'Could not submit application'
+    // Laravel 422: show the real reason (duplicate application, closed scholarship, invalid field)
+    const validationErrors = e && e.data && e.data.errors ? Object.values(e.data.errors).flat() : []
+    error.value = validationErrors[0] || e.message || 'Could not submit application'
   } finally {
     submitting.value = false
   }
