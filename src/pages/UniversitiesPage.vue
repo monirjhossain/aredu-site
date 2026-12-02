@@ -235,8 +235,8 @@ function clearFilters() {
         <button type="button" class="ml-3 font-semibold underline" @click="loadUniversities">Retry</button>
       </div>
 
-      <div class="grid gap-6 lg:grid-cols-[280px_1fr] lg:gap-8">
-        <aside class="space-y-4" :class="filtersOpen ? 'block' : 'hidden lg:block'">
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-8">
+        <aside class="min-w-0 space-y-4" :class="filtersOpen ? 'block' : 'hidden lg:block'">
           <div class="rounded-[1.5rem] bg-white p-5 ring-1 ring-ink/8">
             <div class="flex items-center justify-between gap-3">
               <div class="text-[11px] font-bold uppercase tracking-[0.14em] text-ink/35">Quick filters</div>
