@@ -19,6 +19,8 @@ export function mapScholarship(row) {
     intake: row.intake || '',
     scholarshipType: row.scholarship_type || '',
     deadline: row.deadline || '',
+    eligibility: Array.isArray(row.eligibility) ? row.eligibility : [],
+    documents: Array.isArray(row.documents) ? row.documents : [],
     isExpired: row.is_expired === true,
   }
 }
@@ -77,5 +79,7 @@ export async function fetchScholarshipBySlug(slug) {
   const data = await api.get(`/scholarships/${encodeURIComponent(slug)}`)
   const scholarship = mapScholarship(data?.data?.scholarship)
   const universities = (data?.data?.universities || []).map((row, i) => mapPostToUniversity(row, i)).filter(Boolean)
-  return { scholarship, universities }
+  // Admin-linked universities only; the apply form lets the applicant pick from these
+  const applicableUniversities = (data?.data?.applicable_universities || []).map((u) => ({ id: u.id, name: u.name }))
+  return { scholarship, universities, applicableUniversities }
 }

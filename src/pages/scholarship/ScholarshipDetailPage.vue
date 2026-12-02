@@ -1,4 +1,4 @@
-﻿<script setup>
+<script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
 import { useSiteSettings } from '../../composables/useSiteSettings.js'
@@ -57,59 +57,51 @@ onUnmounted(() => {
   if (unsub) unsub()
 })
 
+// "2027-01-15" -> "15 Jan 2027"; anything unparseable is shown as-is
+function formatDeadline(value) {
+  if (!value) return ''
+  const d = new Date(`${value}T00:00:00`)
+  if (Number.isNaN(d.getTime())) return value
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
 const facts = computed(() => {
   if (!scholarship.value) return []
+  const s = scholarship.value
   return [
-    { icon: 'ti-map-pin', label: 'City / location', value: scholarship.value.city || 'China' },
-    { icon: 'ti-school', label: 'Degree', value: scholarship.value.degree || '—' },
-    { icon: 'ti-language', label: 'Teaching language', value: scholarship.value.teachingLanguage || '—' },
-    { icon: 'ti-calendar-event', label: 'Intake', value: scholarship.value.intake || '—' },
-    { icon: 'ti-rosette-discount-check', label: 'Scholarship type', value: scholarship.value.scholarshipType || '—' },
-    { icon: 'ti-clock', label: 'Deadline', value: scholarship.value.deadline || '—' },
+    { icon: 'ti-map-pin', label: 'City / location', value: s.city || 'China' },
+    { icon: 'ti-school', label: 'Degree', value: s.degree || 'Not specified' },
+    { icon: 'ti-language', label: 'Teaching language', value: s.teachingLanguage || 'Not specified' },
+    { icon: 'ti-calendar-event', label: 'Intake', value: s.intake || 'Not specified' },
+    { icon: 'ti-rosette-discount-check', label: 'Scholarship type', value: s.scholarshipType || 'Not specified' },
+    {
+      icon: 'ti-clock',
+      label: 'Deadline',
+      value: s.deadline ? formatDeadline(s.deadline) : 'Not specified',
+    },
   ]
 })
 
 const highlights = computed(() => {
   if (!scholarship.value) return []
-  return [
-    { label: 'Coverage', value: scholarship.value.coverage || 'Varies', note: 'Typical award level' },
+  const s = scholarship.value
+  const items = [
+    { label: 'Coverage', value: s.coverage || 'Varies', note: 'Coverage level' },
     {
       label: 'Universities',
-      value: scholarship.value.universities ? `${scholarship.value.universities}+` : 'Ask us',
-      note: 'Partner / tagged options',
+      value: s.universities ? String(s.universities) : 'Ask us',
+      note: s.universities ? 'Linked partner universities' : 'Ask for a shortlist',
     },
-    { label: 'Program ID', value: scholarship.value.programId || '—', note: 'Admin reference' },
   ]
+  if (s.programId) {
+    items.push({ label: 'Program ID', value: s.programId, note: 'Reference number' })
+  }
+  return items
 })
 
-const includes = computed(() => {
-  if (!scholarship.value) return []
-  if (scholarship.value.coverage === 'Full') {
-    return [
-      'Tuition fee support',
-      'Dormitory or accommodation support',
-      'Monthly stipend potential',
-      'Application planning guidance',
-      'Document checklist in Bangla',
-    ]
-  }
-  if (scholarship.value.coverage === 'Partial') {
-    return [
-      'Partial tuition reduction',
-      'Selected university funding routes',
-      'Profile-based shortlisting',
-      'Application support and review',
-      'Counsellor guidance before apply',
-    ]
-  }
-  return [
-    'Funding route preview',
-    'University-specific scholarship opportunities',
-    'Shortlist support',
-    'Guidance on improving scholarship fit',
-    'End-to-end counselling from Bangladesh',
-  ]
-})
+// Eligibility and documents come from admin fields; hidden when not filled in
+const eligibilityItems = computed(() => scholarship.value?.eligibility || [])
+const documentItems = computed(() => scholarship.value?.documents || [])
 
 const steps = [
   { num: '01', title: 'Check fit', desc: 'Match degree, language, GPA and intake with this award.' },
@@ -279,17 +271,34 @@ const hasHtmlContent = computed(() => {
               </div>
             </div>
 
-            <div class="rounded-[1.5rem] bg-white p-6 ring-1 ring-ink/8 sm:p-8">
-              <div class="text-[11px] font-bold uppercase tracking-[0.14em] text-jade">Benefits</div>
-              <h2 class="mt-2 font-display text-2xl font-extrabold text-ink">What this award typically includes</h2>
+            <div v-if="eligibilityItems.length" class="rounded-[1.5rem] bg-white p-6 ring-1 ring-ink/8 sm:p-8">
+              <div class="text-[11px] font-bold uppercase tracking-[0.14em] text-jade">Eligibility</div>
+              <h2 class="mt-2 font-display text-2xl font-extrabold text-ink">Who can apply</h2>
               <ul class="mt-6 grid gap-3 sm:grid-cols-2">
                 <li
-                  v-for="line in includes"
+                  v-for="line in eligibilityItems"
                   :key="line"
                   class="flex items-start gap-3 rounded-2xl bg-[#F7FAF9] px-4 py-3.5 text-[14px] text-ink/70"
                 >
                   <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-jade/15 text-jade">
                     <i class="ti ti-check text-[14px]"></i>
+                  </span>
+                  <span>{{ line }}</span>
+                </li>
+              </ul>
+            </div>
+
+            <div v-if="documentItems.length" class="rounded-[1.5rem] bg-white p-6 ring-1 ring-ink/8 sm:p-8">
+              <div class="text-[11px] font-bold uppercase tracking-[0.14em] text-crimson">Documents</div>
+              <h2 class="mt-2 font-display text-2xl font-extrabold text-ink">Documents you will need</h2>
+              <ul class="mt-6 grid gap-3 sm:grid-cols-2">
+                <li
+                  v-for="line in documentItems"
+                  :key="line"
+                  class="flex items-start gap-3 rounded-2xl bg-[#FBF7F7] px-4 py-3.5 text-[14px] text-ink/70"
+                >
+                  <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-crimson/10 text-crimson">
+                    <i class="ti ti-file-text text-[14px]"></i>
                   </span>
                   <span>{{ line }}</span>
                 </li>
