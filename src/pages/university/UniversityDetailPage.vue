@@ -271,6 +271,22 @@ onUnmounted(() => {
             </div>
           </div>
 
+          <div v-if="uni.scholarships?.length" class="rounded-[1.75rem] bg-white p-6 ring-1 ring-ink/8 sm:p-8">
+            <div class="text-[11px] font-bold uppercase tracking-[0.14em] text-jade">Scholarships</div>
+            <h2 class="mt-2 font-display text-2xl font-extrabold text-ink">Scholarships for this university</h2>
+            <div class="mt-5 grid gap-3 sm:grid-cols-2">
+              <RouterLink
+                v-for="s in uni.scholarships"
+                :key="s.id"
+                :to="`/scholarship/${s.slug}`"
+                class="flex items-center justify-between gap-3 rounded-2xl bg-[#F7F8FA] px-4 py-3.5 text-[14px] font-semibold text-ink ring-1 ring-ink/6 hover:ring-crimson/30"
+              >
+                <span>{{ s.title }}</span>
+                <i class="ti ti-arrow-right text-crimson"></i>
+              </RouterLink>
+            </div>
+          </div>
+
           <div class="rounded-[1.75rem] bg-[#F7FAF9] p-6 ring-1 ring-jade/10 sm:p-8">
             <div class="text-[11px] font-bold uppercase tracking-[0.14em] text-jade">Quick facts</div>
             <h2 class="mt-2 font-display text-2xl font-extrabold text-ink">At a glance</h2>

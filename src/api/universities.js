@@ -31,13 +31,15 @@ function metaValue(post, key) {
   return hit?.meta_value ?? null
 }
 
-function hasScholarship(post) {
-  const meta = String(metaValue(post, 'scholarship') || '').toLowerCase()
-  if (['1', 'yes', 'true'].includes(meta)) return true
-  const tags = post?.tags || []
-  if (tags.some((t) => /scholarship/i.test(t.name || ''))) return true
-  const hay = `${post?.post_title || ''} ${post?.post_content || ''}`
-  return /scholarship/i.test(hay)
+/**
+ * Scholarships the admin linked to this university (active only).
+ * Comes from the API as `linked_scholarships`; no keyword guessing.
+ */
+function linkedScholarships(post) {
+  const rows = Array.isArray(post?.linked_scholarships) ? post.linked_scholarships : []
+  return rows
+    .filter((s) => s && (s.slug || s.id))
+    .map((s) => ({ id: s.id, title: s.title || 'Scholarship', slug: s.slug || String(s.id) }))
 }
 
 /** Absolute or root-relative media URL for university images. */
@@ -72,6 +74,7 @@ export function mapPostToUniversity(post, index = 0) {
   const rankingMeta = Number(metaValue(post, 'ranking'))
   const viewsMeta = Number(metaValue(post, 'views'))
   const codeMeta = metaValue(post, 'code')
+  const scholarships = linkedScholarships(post)
 
   return {
     id: post.id,
@@ -82,7 +85,8 @@ export function mapPostToUniversity(post, index = 0) {
     province,
     ranking: Number.isFinite(rankingMeta) && rankingMeta > 0 ? rankingMeta : Number(post.id) || index + 1,
     views: Number.isFinite(viewsMeta) && viewsMeta >= 0 ? viewsMeta : Math.max(10, 200 - (index % 100)),
-    scholarship: hasScholarship(post),
+    scholarship: scholarships.length > 0,
+    scholarships,
     image: resolveMediaUrl(post.image_url || post.image),
     subjects: (post.subjects || []).map((s) => s.name).filter(Boolean),
     content: post.post_content || '',
