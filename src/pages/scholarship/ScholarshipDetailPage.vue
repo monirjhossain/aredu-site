@@ -191,6 +191,9 @@ const hasHtmlContent = computed(() => {
                 >
                   {{ scholarship.scholarshipType }}
                 </span>
+                <span v-if="scholarship.isExpired" class="rounded-full bg-red-600 px-3 py-1 text-[11px] font-bold text-white">
+                  Closed
+                </span>
                 <span class="rounded-full bg-white px-3 py-1 text-[11px] font-bold text-ink">
                   {{ scholarship.coverage || 'Varies' }} coverage
                 </span>
@@ -208,12 +211,20 @@ const hasHtmlContent = computed(() => {
 
               <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                 <RouterLink
+                  v-if="!scholarship.isExpired"
                   :to="`/scholarships/${scholarship.slug}/apply`"
                   class="inline-flex items-center justify-center gap-2 rounded-xl bg-crimson px-5 py-3 text-[13px] font-semibold text-white transition hover:brightness-110"
                 >
                   Apply now
                   <i class="ti ti-arrow-right"></i>
                 </RouterLink>
+                <span
+                  v-else
+                  aria-disabled="true"
+                  class="inline-flex cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-white/15 px-5 py-3 text-[13px] font-semibold text-white/60"
+                >
+                  Applications closed
+                </span>
                 <RouterLink
                   to="/tools/scholarship-checker"
                   class="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-[13px] font-semibold text-ink"
@@ -322,12 +333,20 @@ const hasHtmlContent = computed(() => {
               </p>
               <div class="mt-6 space-y-2.5">
                 <RouterLink
+                  v-if="!scholarship.isExpired"
                   :to="`/scholarships/${scholarship.slug}/apply`"
                   class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-crimson px-5 py-3.5 text-[13px] font-semibold text-white transition hover:brightness-110"
                 >
                   Apply for this scholarship
                   <i class="ti ti-arrow-right"></i>
                 </RouterLink>
+                <span
+                  v-else
+                  aria-disabled="true"
+                  class="inline-flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-white/15 px-5 py-3.5 text-[13px] font-semibold text-white/60"
+                >
+                  Applications closed
+                </span>
                 <RouterLink
                   to="/tools/scholarship-checker"
                   class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-white/10 px-5 py-3.5 text-[13px] font-semibold text-white ring-1 ring-white/15 transition hover:bg-white/15"

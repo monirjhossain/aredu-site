@@ -19,6 +19,7 @@ export function mapScholarship(row) {
     intake: row.intake || '',
     scholarshipType: row.scholarship_type || '',
     deadline: row.deadline || '',
+    isExpired: row.is_expired === true,
   }
 }
 
