@@ -1,4 +1,4 @@
-﻿<script setup>
+<script setup>
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { fetchEducationLevels, fetchScholarshipBySlug } from '../../api/scholarships.js'
@@ -12,6 +12,7 @@ const educationLevels = ref([])
 const submitted = ref(false)
 const submitting = ref(false)
 const trackingId = ref('')
+const universityOptions = ref([])
 
 const facts = computed(() => {
   const p = program.value
@@ -39,6 +40,7 @@ const form = ref({
   lastEducation: '',
   result: '',
   passingYear: '',
+  universityId: '',
   note: '',
 })
 
@@ -46,6 +48,7 @@ onMounted(async () => {
   try {
     const result = await fetchScholarshipBySlug(route.params.slug)
     program.value = result.scholarship
+    universityOptions.value = result.applicableUniversities || []
     if (!result.scholarship) error.value = 'Program not found'
     educationLevels.value = await fetchEducationLevels()
   } catch (e) {
@@ -63,6 +66,7 @@ async function onSubmit() {
   submitting.value = true
   try {
     const p = program.value
+    // Program summary only; applicant details are sent as their own fields below
     const message = [
       'Scholarship application',
       `Program: ${p.name}`,
@@ -72,11 +76,6 @@ async function onSubmit() {
       p.teachingLanguage ? `Language: ${p.teachingLanguage}` : '',
       p.intake ? `Intake: ${p.intake}` : '',
       p.scholarshipType ? `Type: ${p.scholarshipType}` : '',
-      `Gender: ${form.value.gender || '-'}`,
-      `Birthday: ${form.value.birthday || '-'}`,
-      `Passport: ${form.value.passport || '-'}`,
-      `Passing year: ${form.value.passingYear || '-'}`,
-      form.value.note ? `Note: ${form.value.note}` : '',
     ].filter(Boolean).join('\n')
 
     const result = await submitInquiry({
@@ -84,13 +83,20 @@ async function onSubmit() {
       last_name: form.value.familyName || null,
       email: form.value.email,
       mobile_no: form.value.mobile,
-      country: form.value.nationality,
+      country: form.value.nationality || null,
       country_preferred: 'China',
       course: p.name,
       last_education: form.value.lastEducation || null,
+      result: form.value.result || null,
+      year: form.value.passingYear || null,
+      gender: form.value.gender || null,
+      birth_date: form.value.birthday || null,
+      passport_no: form.value.passport || null,
+      additional_note: form.value.note || null,
       message,
       type: 'From Web - Scholarship Apply',
       scholarship_id: p.id,
+      university_id: form.value.universityId ? Number(form.value.universityId) : null,
     })
     trackingId.value = result?.data?.inquiry?.tracking_id || ''
     submitted.value = true
@@ -218,6 +224,19 @@ async function onSubmit() {
                 <input v-model="form.mobile" required placeholder="01XXXXXXXXX" class="field" />
               </label>
             </div>
+          </section>
+
+          <section v-if="universityOptions.length">
+            <h2 class="mb-3 border-b border-ink/8 pb-2 text-[11px] font-bold uppercase tracking-[0.12em] text-ink/45 sm:mb-4">
+              University
+            </h2>
+            <label class="flex flex-col gap-1.5 text-[12px] font-semibold text-ink/60">
+              Preferred university *
+              <select v-model="form.universityId" required class="field">
+                <option value="">Select university</option>
+                <option v-for="uni in universityOptions" :key="uni.id" :value="String(uni.id)">{{ uni.name }}</option>
+              </select>
+            </label>
           </section>
 
           <section>
