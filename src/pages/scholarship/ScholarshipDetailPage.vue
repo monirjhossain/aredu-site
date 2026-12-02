@@ -2,7 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
 import { useSiteSettings } from '../../composables/useSiteSettings.js'
-import { fetchScholarshipBySlug, mapScholarship } from '../../api/scholarships.js'
+import { fetchScholarshipBySlug, formatRmb, mapScholarship } from '../../api/scholarships.js'
 import { mapPostToUniversity } from '../../api/universities.js'
 import { buildApiPath, peekApi, subscribeApi } from '../../api/client.js'
 import UniversityCard from '../../components/ui/UniversityCard.vue'
@@ -97,6 +97,13 @@ const highlights = computed(() => {
     items.push({ label: 'Program ID', value: s.programId, note: 'Reference number' })
   }
   return items
+})
+
+// Fees, levels (A to D) and the info text come from admin fields; the card hides when all are empty
+const hasFeeInfo = computed(() => {
+  const s = scholarship.value
+  if (!s) return false
+  return s.regularRmb !== null || s.discountRmb !== null || s.levels.length > 0 || !!s.info
 })
 
 // Eligibility and documents come from admin fields; hidden when not filled in
@@ -269,6 +276,48 @@ const hasHtmlContent = computed(() => {
                   <div class="mt-2 whitespace-pre-line text-[14px] font-semibold text-ink">{{ fact.value }}</div>
                 </div>
               </div>
+            </div>
+
+            <div v-if="hasFeeInfo" class="rounded-[1.5rem] bg-white p-6 ring-1 ring-ink/8 sm:p-8">
+              <div class="text-[11px] font-bold uppercase tracking-[0.14em] text-crimson">Fees &amp; scholarship</div>
+              <h2 class="mt-2 font-display text-2xl font-extrabold text-ink">Tuition and scholarship details</h2>
+
+              <div
+                v-if="scholarship.regularRmb !== null || scholarship.discountRmb !== null"
+                class="mt-6 grid gap-3 sm:grid-cols-2"
+              >
+                <div v-if="scholarship.regularRmb !== null" class="rounded-2xl bg-[#F7F8FA] px-4 py-4">
+                  <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-ink/35">Regular fee</div>
+                  <div
+                    class="mt-2 font-display text-xl font-extrabold"
+                    :class="scholarship.discountRmb !== null ? 'text-ink/40 line-through' : 'text-ink'"
+                  >
+                    {{ formatRmb(scholarship.regularRmb) }}
+                  </div>
+                </div>
+                <div v-if="scholarship.discountRmb !== null" class="rounded-2xl bg-jade/10 px-4 py-4">
+                  <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-jade">Discount fee</div>
+                  <div class="mt-2 font-display text-xl font-extrabold text-ink">{{ formatRmb(scholarship.discountRmb) }}</div>
+                </div>
+              </div>
+
+              <div v-if="scholarship.levels.length" class="mt-5">
+                <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-ink/35">Scholarship types available</div>
+                <div class="mt-2 flex flex-wrap gap-2">
+                  <span
+                    v-for="level in scholarship.levels"
+                    :key="level"
+                    class="rounded-full bg-crimson/10 px-3.5 py-1.5 text-[12.5px] font-bold text-crimson"
+                  >
+                    Type {{ level }}
+                  </span>
+                </div>
+              </div>
+
+              <!-- plain text on purpose: shown with line breaks, never rendered as HTML -->
+              <p v-if="scholarship.info" class="mt-5 whitespace-pre-line text-[14px] leading-relaxed text-ink/65">
+                {{ scholarship.info }}
+              </p>
             </div>
 
             <div v-if="eligibilityItems.length" class="rounded-[1.5rem] bg-white p-6 ring-1 ring-ink/8 sm:p-8">

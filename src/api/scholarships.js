@@ -21,8 +21,24 @@ export function mapScholarship(row) {
     deadline: row.deadline || '',
     eligibility: Array.isArray(row.eligibility) ? row.eligibility : [],
     documents: Array.isArray(row.documents) ? row.documents : [],
+    regularRmb: toAmount(row.regular_rmb),
+    discountRmb: toAmount(row.discount_rmb),
+    levels: Array.isArray(row.scholarship_levels) ? row.scholarship_levels : [],
+    info: row.scholarship_info || '',
     isExpired: row.is_expired === true,
   }
+}
+
+function toAmount(value) {
+  if (value === null || value === undefined || value === '') return null
+  const n = Number(value)
+  return Number.isFinite(n) && n >= 0 ? n : null
+}
+
+/** 12000 -> "RMB 12,000" */
+export function formatRmb(amount) {
+  if (amount === null || amount === undefined) return ''
+  return `RMB ${new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(amount)}`
 }
 
 export async function fetchEducationLevels() {
