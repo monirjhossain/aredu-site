@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { isScrollKept } from '../composables/keepScroll.js'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -30,6 +31,8 @@ const router = createRouter({
     { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('../pages/NotFoundPage.vue') },
   ],
   scrollBehavior() {
+    // Filters mirrored into the URL (see keepScroll.js) must not jump the page to the top
+    if (isScrollKept()) return false
     return { top: 0 }
   },
 })

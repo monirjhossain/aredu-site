@@ -1,8 +1,9 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useSiteSettings } from '../composables/useSiteSettings.js'
-import { fetchScholarshipOptions, fetchScholarships } from '../api/scholarships.js'
+import { withKeptScroll } from '../composables/keepScroll.js'
+import { fetchScholarshipOptions, fetchScholarships, formatRmb } from '../api/scholarships.js'
 import { prefetchScholarship } from '../api/prefetch.js'
 import NeedHelpBanner from '../components/ui/NeedHelpBanner.vue'
 
@@ -32,6 +33,61 @@ const filtersOpen = ref(false)
 let requestSeq = 0
 let searchTimer = null
 
+// ---- Filters, search and page live in the URL (?q=&degree=&language=&intake=&type=&page=) ----
+const route = useRoute()
+const router = useRouter()
+// True while state is being copied from the URL, so the watchers below do not reload twice
+let applyingUrl = false
+
+function firstValue(value) {
+  return (Array.isArray(value) ? value[0] : value) || ''
+}
+
+function stateFromQuery(q) {
+  const pageNumber = parseInt(firstValue(q.page), 10)
+  return {
+    query: String(firstValue(q.q)),
+    filters: {
+      degree: String(firstValue(q.degree)),
+      language: String(firstValue(q.language)),
+      intake: String(firstValue(q.intake)),
+      scholarship_type: String(firstValue(q.type)),
+    },
+    page: Number.isFinite(pageNumber) && pageNumber > 0 ? pageNumber : 1,
+  }
+}
+
+function applyState(state) {
+  query.value = state.query
+  filters.value = { ...state.filters }
+  page.value = state.page
+}
+
+function currentQuery() {
+  const q = {}
+  if (query.value.trim()) q.q = query.value.trim()
+  if (filters.value.degree) q.degree = filters.value.degree
+  if (filters.value.language) q.language = filters.value.language
+  if (filters.value.intake) q.intake = filters.value.intake
+  if (filters.value.scholarship_type) q.type = filters.value.scholarship_type
+  if (page.value > 1) q.page = String(page.value)
+  return q
+}
+
+function sameQuery(a, b) {
+  return ['q', 'degree', 'language', 'intake', 'type', 'page'].every((key) => firstValue(a[key]) === firstValue(b[key]))
+}
+
+// replace (not push): typing or changing a filter should not fill the back button history
+function syncUrl() {
+  const next = currentQuery()
+  if (sameQuery(next, route.query)) return
+  withKeptScroll(() => router.replace({ query: next })).catch(() => {})
+}
+
+// Open straight from a shared or reloaded link
+applyState(stateFromQuery(route.query))
+
 const activeFilterCount = computed(() =>
   [filters.value.degree, filters.value.language, filters.value.intake, filters.value.scholarship_type, query.value.trim()].filter(
     Boolean,
@@ -57,6 +113,7 @@ async function load() {
   const seq = ++requestSeq
   loading.value = true
   error.value = ''
+  syncUrl()
   try {
     const result = await fetchScholarships({
       search: query.value.trim(),
@@ -73,6 +130,11 @@ async function load() {
     total.value = result.total
     lastPage.value = Math.max(1, result.lastPage || 1)
     if (!activeFilterCount.value) overallTotal.value = result.total
+    // A shared link can point past the last page (results changed since): fall back to the last one
+    if (page.value > lastPage.value) {
+      page.value = lastPage.value
+      return load()
+    }
   } catch (e) {
     if (seq !== requestSeq) return
     console.error(e)
@@ -107,14 +169,33 @@ onMounted(async () => {
 // Filter dropdowns: fire immediately
 watch(
   () => ({ ...filters.value }),
-  () => resetToFirstPageAndLoad(),
+  () => {
+    if (applyingUrl) return
+    resetToFirstPageAndLoad()
+  },
 )
 
 // Search text: wait for typing to pause
 watch(query, () => {
+  if (applyingUrl) return
   clearTimeout(searchTimer)
   searchTimer = setTimeout(resetToFirstPageAndLoad, SEARCH_DEBOUNCE_MS)
 })
+
+// The URL changed from outside (back button, nav link to /scholarships): follow it
+watch(
+  () => route.query,
+  async (q) => {
+    if (route.name !== 'scholarships') return
+    if (sameQuery(currentQuery(), q)) return
+    applyingUrl = true
+    clearTimeout(searchTimer)
+    applyState(stateFromQuery(q))
+    await nextTick()
+    applyingUrl = false
+    load()
+  },
+)
 
 function cell(value) {
   return value || '—'
@@ -445,6 +526,25 @@ function onSearch() {
                     <div class="rounded-xl bg-[#F7F8FA] px-3 py-2.5">
                       <div class="text-[10px] font-bold uppercase tracking-[0.12em] text-ink/35">Deadline</div>
                       <div class="mt-1 text-[12.5px] font-semibold text-ink/80">{{ cell(row.deadline) }}</div>
+                    </div>
+                  </div>
+
+                  <div
+                    v-if="row.regularRmb !== null || row.discountRmb !== null"
+                    class="mt-2 rounded-xl bg-jade/10 px-3 py-2.5 ring-1 ring-jade/20"
+                  >
+                    <div class="text-[10px] font-bold uppercase tracking-[0.12em] text-jade">Tuition</div>
+                    <div class="mt-1 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                      <span v-if="row.discountRmb !== null" class="text-[15px] font-extrabold text-ink">
+                        {{ formatRmb(row.discountRmb) }}
+                      </span>
+                      <span
+                        v-if="row.regularRmb !== null"
+                        class="text-[12.5px] font-semibold"
+                        :class="row.discountRmb !== null ? 'text-ink/40 line-through' : 'text-ink/80'"
+                      >
+                        {{ formatRmb(row.regularRmb) }}
+                      </span>
                     </div>
                   </div>
 

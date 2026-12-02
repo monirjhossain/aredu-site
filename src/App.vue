@@ -3,6 +3,7 @@ import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { loadSiteSettings, provideSiteSettings, useSiteSettings } from './composables/useSiteSettings.js'
 import { loadHomeBootstrap, provideHomeBootstrap } from './composables/useHomeBootstrap.js'
+import { isScrollKept } from './composables/keepScroll.js'
 import { prefetchCatalogs } from './api/prefetch.js'
 import AppHeader from './components/layout/AppHeader.vue'
 import AppFooter from './components/layout/AppFooter.vue'
@@ -33,6 +34,7 @@ function scrollToTop() {
 watch(
   () => route.fullPath,
   () => {
+    if (isScrollKept()) return
     window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' })
   },
 )
