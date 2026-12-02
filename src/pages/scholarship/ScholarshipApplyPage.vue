@@ -55,8 +55,10 @@ onMounted(async () => {
   }
 })
 
+const isClosed = computed(() => !!program.value?.isExpired)
+
 async function onSubmit() {
-  if (!program.value) return
+  if (!program.value || isClosed.value) return
   error.value = ''
   submitting.value = true
   try {
@@ -88,6 +90,7 @@ async function onSubmit() {
       last_education: form.value.lastEducation || null,
       message,
       type: 'From Web - Scholarship Apply',
+      scholarship_id: p.id,
     })
     trackingId.value = result?.data?.inquiry?.tracking_id || ''
     submitted.value = true
@@ -146,6 +149,20 @@ async function onSubmit() {
           <h2 class="mt-4 font-display text-xl font-extrabold text-ink sm:text-2xl">Application received</h2>
           <p class="mt-2 text-[14px] text-ink/50">A counsellor will contact you about this program.</p>
           <p v-if="trackingId" class="mt-3 text-[13px] font-bold text-crimson">Tracking ID {{ trackingId }}</p>
+        </div>
+
+        <div v-else-if="isClosed" class="px-5 py-12 text-center sm:px-8 sm:py-16">
+          <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-ink/10 text-ink/60">
+            <i class="ti ti-lock text-xl"></i>
+          </div>
+          <h2 class="mt-4 font-display text-xl font-extrabold text-ink sm:text-2xl">Applications are closed</h2>
+          <p class="mt-2 text-[14px] text-ink/50">The deadline for this scholarship has passed.</p>
+          <RouterLink
+            to="/scholarships"
+            class="mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-crimson px-5 py-3 text-[13px] font-semibold text-white"
+          >
+            Browse open scholarships
+          </RouterLink>
         </div>
 
         <form v-else class="space-y-7 px-4 pb-6 pt-2 sm:space-y-8 sm:px-8 sm:pb-8" @submit.prevent="onSubmit">
